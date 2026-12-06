@@ -181,6 +181,10 @@ See [ROADMAP.md](ROADMAP.md) for what is planned, including a certificate transp
 
 Issues and pull requests are welcome. More checks, better remediation text, and more tests are all valuable. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
 
+## Demo data
+
+Demo data: the animation at the top of this README shows sample results that only show how the tool works. The hosts in it are reserved example names, not real endpoints.
+
 ## License
 
 MIT. See [LICENSE](LICENSE). Free to use, change, and share.
