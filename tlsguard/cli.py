@@ -59,6 +59,7 @@ def _collect_targets(args) -> List[str]:
                         targets.append(s)
         except OSError as exc:
             print(f"Could not read {args.from_file}: {exc.strerror or exc}", file=sys.stderr)
+            raise SystemExit(2)  # going on without the list would pass a pipeline that checked nothing
     return targets
 
 

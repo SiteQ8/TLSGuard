@@ -1,4 +1,4 @@
-"""Thirteen servers on this machine: one that is right, and twelve to compare with it.
+"""Thirteen servers on this machine: two that are right, and eleven with a fault to find.
 
     python tests/lab.py            what TLSGuard says about them
     python tests/lab.py --format json

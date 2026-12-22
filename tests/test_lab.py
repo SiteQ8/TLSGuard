@@ -78,6 +78,11 @@ class TestLab(unittest.TestCase):
         code, out, err = self.scan("good.example", "--fail-under", "G")
         self.assertEqual((code, out), (2, ""))
 
+    def test_a_list_that_cannot_be_read_stops_the_run(self):
+        code, out, err = self.scan("good.example", "--from-file", "/nowhere/hosts.txt", "--fail-under", "B")
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("/nowhere/hosts.txt", err)
+
     def test_text(self):
         text = self.scan("expired.example", "good.example")[1]
         for part in ("ended 5 days ago", "not trusted  certificate has expired", "Nothing found", "2 hosts: 1 A+, 1 F"):

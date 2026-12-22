@@ -137,7 +137,8 @@ def _fetch_hsts(host: str, port: int, timeout: float) -> Tuple[bool, Optional[st
 def audit_host(host: str, port: int = DEFAULT_PORT, timeout: float = 8.0,
                min_expiry_days: int = 30, check_protocols: bool = True,
                check_hsts: bool = True) -> HostAudit:
-    """Audit one host, over nine short connections or, with an old server, eleven."""
+    """Audit one host, over nine short connections, or up to eleven when it refuses
+    what a current client offers."""
     audit = HostAudit(host=host, port=port)
 
     if not _tcp_reachable(host, port, timeout):

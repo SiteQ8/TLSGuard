@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A list given with `--from-file` that cannot be read ends the run with 2. The other hosts
+  used to be checked without it, and a pipeline passed
+
 ## 0.2.0, December 2026
 
 - TLS 1.0 and 1.1 are found again. Current versions of OpenSSL do not offer them at the
@@ -13,7 +18,7 @@
   counted as a fault, and a value in quotes is read
 - Certificates that name an address are matched
 - A wrong grade after `--fail-under` is refused before the scan and not after it
-- `tests/lab.py`: servers on your own machine, each with one fault
+- `tests/lab.py`: servers on your own machine, most of them with a fault to find
 
 ## 0.1.0, 2025
 

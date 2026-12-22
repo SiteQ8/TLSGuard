@@ -105,8 +105,9 @@ It starts at A+ and each fault sets a ceiling. The lowest one is the grade.
 | `--no-hsts` | Does not look for HSTS |
 | `--no-color` | Prints without colour |
 
-It ends with 0 when all is well, 1 when a host is below the grade you set, and 2 when it
-could not start.
+It ends with 1 when a host is below the grade set with `--fail-under`, and with 2 when it
+could not start, for example because the list of hosts cannot be read. Otherwise it ends
+with 0, whatever the grades are.
 
 ## In a pipeline
 
@@ -136,9 +137,10 @@ jobs:
 python3 tests/lab.py
 ```
 
-It starts thirteen servers on your own machine. One is set right, and the others have a
-certificate that has ended or names another host, an old version left on, a cipher without
-forward secrecy, a port that does not speak TLS and so on. Then it runs TLSGuard on them.
+It starts thirteen servers on your own machine. Two are set right, a web server and a mail
+server, and each of the others has a fault: a certificate that has ended or names another
+host, an old version left on, a cipher without forward secrecy, a port that does not speak
+TLS and so on. Then it runs TLSGuard on them, and on a name where nothing answers.
 Nothing leaves the machine, so it is a safe place to learn what each fault looks like. It
 needs the `openssl` command.
 
@@ -150,10 +152,10 @@ python3 -m unittest discover -s tests
 
 ## What it does on the network
 
-Nine short connections to each host, one after another, and eleven when it speaks only the
-old versions: ordinary handshakes, one for each version, and one `GET /` to read the HSTS
-header. It sends nothing else and tries no attack. The old versions are offered only to see
-whether they are taken.
+Nine short connections to each host, one after another, and up to eleven when it refuses
+what a current client offers: ordinary handshakes, one for each version, and one `GET /`
+to read the HSTS header. It sends nothing else and tries no attack. The old versions are
+offered only to see whether they are taken.
 
 ## Limits
 
@@ -171,9 +173,9 @@ whether they are taken.
 
 TLSGuard is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). When a version or a cipher is retired the grade changes in the tool, the lab gets a server that shows why, and the chapter on cryptography is updated from it. It adds:
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). When a version or a cipher is withdrawn, the grade changes in the tool, the lab gets a server that shows why, and the chapter on cryptography is revised to match. It adds:
 
-- A lab of thirteen servers on the student's own machine, one set right and the others with a fault to find (chapter 7, Cryptography and Trust Infrastructure)
+- A lab of thirteen servers on the student’s own machine, eleven of them with a fault to find (chapter 7, Cryptography and Trust Infrastructure)
 - Asking a server for each version of TLS in turn, and the difference between a version it refused and one that was not tested (chapter 8, Network and Cloud Security, Residency and Sovereignty)
 - A pipeline step that fails some days before the certificate does (chapter 9, Application Security and Open Banking)
 
@@ -185,15 +187,15 @@ Its information is used to update his textbook, [Cybersecurity in the Gulf](http
 
 <a href="https://gulfcyber.3li.info/"><img src="about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
 
-&rlm;TLSGuard أداة لمدير الخوادم تتصل بالخادم وتنظر كيف ضبط فيه TLS، ثم تعطيه تقديرا بالحروف أعلاه A وأدناه F، مع الأسباب وما ينبغي تغييره.
+&rlm;TLSGuard أداة لمدير الخوادم تتصل بالخادم وتنظر كيف ضبط فيه TLS، ثم تعطيه تقديرا بالحروف أعلاه A+ وأدناه F، مع الأسباب وما ينبغي تغييره.
 
 أعدها [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
 
 تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
 
-حين يتقاعد إصدار أو خوارزمية يتغير التقدير في الأداة ويضاف إلى المختبر خادم يبين السبب، ثم يحدث فصل التشفير بناء عليه.
+إذا أوقف العمل بإصدار أو خوارزمية تغير التقدير في الأداة وأضيف إلى المختبر خادم يبين السبب، وعلى ذلك يعدل فصل التشفير.
 
-- مختبر من 13 خادما على جهاز الطالب، واحد منها سليم وفي كل خادم من البقية عيب يبحث عنه (الفصل 5، التشفير)
+- مختبر من 13 خادما على جهاز الطالب، وفي 11 منها عيب يبحث عنه (الفصل 5، التشفير)
 - سؤال الخادم عن كل إصدار من TLS وحده، والفرق بين إصدار رفضه الخادم وإصدار لم يختبر (الفصل 7، أمن الشبكات)
 - خطوة في خط التسليم المستمر تفشل قبل أن تنتهي الشهادة بأيام (الفصل 9، أمن التطبيقات والتطوير الآمن)
 
