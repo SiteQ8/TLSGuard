@@ -1,5 +1,5 @@
-# TLSGuard targets. One host per line. Add a port with host:port if needed.
-# Lines that start with a hash are ignored. List endpoints you operate.
-example.com
-www.example.com
-api.example.com:8443
+# One server on each line, with a port when it is not 443.
+# Lines that begin with a hash are left out.
+www.bank.example
+api.bank.example:8443
+mail.bank.example:993

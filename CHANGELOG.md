@@ -1,21 +1,20 @@
 # Changelog
 
-All notable changes to this project are recorded here. The format follows
-Keep a Changelog, and the project uses semantic versioning.
+## 0.2.0, December 2026
 
-## [0.1.0] - 2025
+- TLS 1.0 and 1.1 are found again. Current versions of OpenSSL do not offer them at the
+  usual security level, so every server came back as "untested"
+- No answer in time is "untested" and no longer "refused"
+- A port without a TLS session is `ERR`, with the reason. It used to be an F for a
+  certificate that nobody had seen
+- The grade no longer depends on the version of Python. Since 3.13 it turns down
+  authorities that browsers accept
+- HSTS is judged only where the port speaks HTTP. What you skip with an option is not
+  counted as a fault, and a value in quotes is read
+- Certificates that name an address are matched
+- A wrong grade after `--fail-under` is refused before the scan and not after it
+- `tests/lab.py`: servers on your own machine, each with one fault
 
-### Added
+## 0.1.0, 2025
 
-* First public release.
-* Command line interface with `scan` and `version` subcommands.
-* Certificate checks: trust, expiry, hostname coverage, self signed, and issuer.
-* Protocol probing from SSL 3.0 through TLS 1.3, with an honest untested state
-  when the local library cannot offer a version.
-* Negotiated cipher inspection, weak cipher detection, and a forward secrecy check.
-* HTTPS enforcement check through the Strict Transport Security header.
-* A letter grade from A+ to F, capped down by the worst problem found.
-* Output in text and json.
-* Concurrency for auditing many hosts at once, and a targets file.
-* A fail under grade option for use in continuous integration.
-* Continuous integration across Python 3.9, 3.11, and 3.12.
+- First version

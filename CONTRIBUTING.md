@@ -1,45 +1,25 @@
-# Contributing to TLSGuard
+# Contributing
 
-Thanks for helping. TLSGuard aims to stay small, fast, and dependency free, so
-contributions that keep it that way are the most welcome.
-
-## Getting set up
+There is nothing to install. Run the tests with:
 
 ```bash
-git clone https://github.com/SiteQ8/TLSGuard.git
-cd TLSGuard
-python -m unittest discover -s tests -v
+python3 -m unittest discover -s tests
 ```
 
-There is nothing to install. The whole project runs on the Python standard
-library.
+| File | What it does |
+| --- | --- |
+| `tlsguard/audit.py` | Connects to a host and gathers the facts |
+| `tlsguard/protocols.py` | Asks for each version of TLS |
+| `tlsguard/certs.py` | Reads the certificate |
+| `tlsguard/grading.py` | Makes findings and a grade out of the facts |
+| `tlsguard/report.py` | Prints them |
+| `tests/lab.py` | The servers that the tests run against |
 
-## Good first contributions
+A new check gathers its fact in `audit.py` and judges it in `grading.py`. Give the lab a
+server that has the fault, and one line in `tests/test_lab.py` with the grade it should
+get. A test never reaches a server outside the machine.
 
-* Add a new check, such as certificate transparency or OCSP stapling.
-* Improve a finding or its remediation text.
-* Add weak cipher enumeration behind a flag.
-* Expand the test suite, especially around grading edge cases.
+Two rules keep the results worth trusting:
 
-## How the pieces fit
-
-* `audit.py` connects to a host and gathers raw facts.
-* `certs.py` decodes certificates and answers questions about them.
-* `protocols.py` probes which TLS versions a server accepts.
-* `grading.py` turns facts into findings and a grade.
-* `report.py` prints the result.
-
-Most new checks touch `audit.py` to gather a fact and `grading.py` to judge it.
-
-## Before you open a pull request
-
-1. Run the tests and make sure they pass.
-2. Keep the grading logic covered by a test when you change it.
-3. Keep changes focused, and describe what you changed and why.
-
-## A note on testing servers
-
-Please write tests against synthetic data where you can, as the suite does now,
-so the tests stay fast and do not depend on the network. If you must reach a
-live endpoint, use a public host that exists for this purpose and keep it out of
-the default test run.
+1. What was not seen is not a fault. Say "untested" or `ERR`, never "refused".
+2. The tool stays an ordinary client. Nothing that a server could take for an attack.

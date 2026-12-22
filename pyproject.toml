@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tlsguard"
-version = "0.1.0"
-description = "Audit and harden the TLS posture of your endpoints. Zero dependencies."
+version = "0.2.0"
+description = "Checks how the TLS of your servers is set and grades it. Needs nothing but Python."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
-authors = [{ name = "SiteQ8" }]
+authors = [{ name = "Ali AlEnezi" }]
 keywords = [
   "security",
   "tls",

@@ -1,4 +1,4 @@
-"""Plain data models used across TLSGuard."""
+"""What the parts of TLSGuard hand to each other."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -44,7 +44,7 @@ class ProtocolResult:
 
 @dataclass
 class Finding:
-    severity: str   # critical | high | medium | low | info
+    severity: str   # critical | high | medium | low
     title: str
     detail: str
     remediation: str
@@ -71,6 +71,7 @@ class HostAudit:
     protocols: List[ProtocolResult] = field(default_factory=list)
     cert: Optional[CertInfo] = None
     hsts: Optional[str] = None
+    http: bool = True   # False when the port gave no HTTP answer, or was not asked
     findings: List[Finding] = field(default_factory=list)
     grade: str = "?"
     error: str = ""
@@ -88,6 +89,7 @@ class HostAudit:
             "forward_secrecy": self.forward_secrecy,
             "protocols": [p.to_dict() for p in self.protocols],
             "certificate": self.cert.to_dict() if self.cert else None,
+            "http": self.http,
             "hsts": self.hsts,
             "findings": [f.to_dict() for f in self.findings],
             "error": self.error,

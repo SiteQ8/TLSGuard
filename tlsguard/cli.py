@@ -1,4 +1,4 @@
-"""Command line interface for TLSGuard."""
+"""The command line of TLSGuard."""
 from __future__ import annotations
 
 import argparse
@@ -8,39 +8,41 @@ from typing import List
 
 from . import __version__
 from .audit import DEFAULT_PORT, audit_host, parse_target
+from .grading import GRADES
 from . import report
 
-_RANK = ["A+", "A", "B", "C", "D", "F", "ERR"]
+_RANK = GRADES + ["ERR"]
 
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="tlsguard",
-        description="Audit and harden the TLS posture of your endpoints.",
+        description="Checks how the TLS of your servers is set and grades it.",
+        epilog="Use it only on servers you own or have written permission to test.",
     )
     parser.add_argument("--version", action="version", version=f"tlsguard {__version__}")
     sub = parser.add_subparsers(dest="command")
 
-    scan = sub.add_parser("scan", help="Audit one or more hosts.")
+    scan = sub.add_parser("scan", help="Audit one host or many.")
     scan.add_argument("targets", nargs="*", default=[],
-                      help="Hosts to audit, for example example.com or example.com:8443.")
+                      help="Hosts, for example www.bank.example or www.bank.example:8443.")
     scan.add_argument("--from-file", metavar="PATH",
-                      help="Read targets from a file, one per line.")
+                      help="Read the hosts from a file, one on each line.")
     scan.add_argument("--format", choices=["text", "json"], default="text",
-                      help="Output format.")
+                      help="How to print the result.")
     scan.add_argument("--timeout", type=float, default=8.0,
-                      help="Per connection timeout in seconds.")
+                      help="Seconds to wait for each connection.")
     scan.add_argument("--min-expiry-days", type=int, default=30,
-                      help="Warn when a certificate expires within this many days.")
+                      help="Lower the grade when the certificate ends within so many days.")
     scan.add_argument("--concurrency", type=int, default=8,
-                      help="How many hosts to audit at once.")
+                      help="How many hosts at once.")
     scan.add_argument("--no-protocols", action="store_true",
-                      help="Skip the protocol version probe.")
+                      help="Do not ask for each version of TLS.")
     scan.add_argument("--no-hsts", action="store_true",
-                      help="Skip the HSTS header check.")
-    scan.add_argument("--fail-under", metavar="GRADE",
-                      help="Exit nonzero if any host grades worse than this, for example B.")
-    scan.add_argument("--no-color", action="store_true", help="Disable colored output.")
+                      help="Do not look for the HSTS header.")
+    scan.add_argument("--fail-under", metavar="GRADE", type=str.upper, choices=GRADES,
+                      help="End with 1 if a host is graded below this: A+, A, B, C or F.")
+    scan.add_argument("--no-color", action="store_true", help="Print without colour.")
 
     sub.add_parser("version", help="Print the version.")
     return parser
@@ -56,14 +58,14 @@ def _collect_targets(args) -> List[str]:
                     if s and not s.startswith("#"):
                         targets.append(s)
         except OSError as exc:
-            print(f"could not read {args.from_file}: {exc}", file=sys.stderr)
+            print(f"Could not read {args.from_file}: {exc.strerror or exc}", file=sys.stderr)
     return targets
 
 
 def _run_scan(args) -> int:
     targets = _collect_targets(args)
     if not targets:
-        print("no targets given. pass a host or use --from-file.", file=sys.stderr)
+        print("No hosts given. Name one, or use --from-file.", file=sys.stderr)
         return 2
 
     pairs = [parse_target(t, DEFAULT_PORT) for t in targets]
@@ -89,12 +91,8 @@ def _run_scan(args) -> int:
         print(report.format_text(audits, use_color=use_color))
 
     if args.fail_under:
-        threshold = args.fail_under.upper()
-        if threshold not in _RANK:
-            print(f"unknown grade for --fail-under: {args.fail_under}", file=sys.stderr)
-            return 2
-        limit = _RANK.index(threshold)
-        worst = max((_RANK.index(a.grade) if a.grade in _RANK else len(_RANK) - 1) for a in audits)
+        limit = _RANK.index(args.fail_under)
+        worst = max(_RANK.index(a.grade) for a in audits)
         if worst > limit:
             return 1
     return 0

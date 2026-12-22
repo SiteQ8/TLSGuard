@@ -1,135 +1,125 @@
-<div align="center">
+<!-- logo -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="about/logo-dark.svg">
+    <img src="about/logo.svg" height="84" alt="TLSGuard">
+  </picture>
+</p>
+<!-- /logo -->
 
 # TLSGuard
 
-### Audit and harden the TLS posture of your endpoints.
+TLSGuard connects to a server, looks at how its TLS is set, and grades it from A+ to F
+with the reasons and what to change. It reads the certificate, asks for each version of
+TLS in turn, and looks at the cipher, forward secrecy and HSTS. It takes one server or a
+list, and can stop a pipeline when a grade is too low.
 
-TLSGuard connects to the servers you operate, inspects how their TLS is configured, and grades each one from A+ to F with clear findings and remediation. It checks certificates, protocol versions, cipher strength, forward secrecy, and HTTPS enforcement. One single, zero dependency Python tool that runs on your laptop, across a fleet, and in CI.
+It is one Python package that needs nothing but Python 3.9 or newer.
 
-![License](https://img.shields.io/badge/license-MIT-3DD6C4?style=flat-square)
-![Zero dependencies](https://img.shields.io/badge/dependencies-none-F5C542?style=flat-square)
-![Python](https://img.shields.io/badge/python-3.9%2B-8B5CF6?style=flat-square)
-![CI](https://github.com/SiteQ8/TLSGuard/actions/workflows/ci.yml/badge.svg)
+**Use it only on servers you own or have written permission to test.**
 
-<br>
+## Run it
 
-<img src="docs/demo.gif" width="760" alt="TLSGuard auditing several hosts and grading their TLS configuration" />
+```bash
+git clone https://github.com/SiteQ8/TLSGuard.git
+cd TLSGuard
 
-</div>
+python3 -m tlsguard scan www.bank.example
+python3 -m tlsguard scan www.bank.example api.bank.example:8443
+python3 -m tlsguard scan --from-file hosts.txt
+```
 
-## Why TLSGuard
-
-Most outages and downgrade attacks on transport security come from a handful of avoidable mistakes: a certificate that quietly expired, an old protocol left enabled, a cipher with no forward secrecy, or HTTPS that is never enforced. These are easy to miss and easy to fix once you can see them.
-
-TLSGuard gives you that view in seconds. Point it at a host, and it tells you what is wrong, why it matters, and what to change. There is nothing to host and no account to create. It uses only the Python standard library, so there is no dependency tree to audit before you trust it on your infrastructure.
-
-## What it checks
-
-1. Certificate trust: whether the chain validates against the system trust store.
-2. Expiry: how many days remain, with warnings before a certificate lapses.
-3. Hostname coverage: whether the certificate actually covers the host.
-4. Self signed certificates and unknown issuers.
-5. Protocol versions from SSL 3.0 through TLS 1.3, so you can retire the old ones.
-6. The negotiated cipher, and whether it is weak.
-7. Forward secrecy, so a leaked key cannot unlock past sessions.
-8. HTTPS enforcement through the Strict Transport Security header.
-
-Each host gets a letter grade that starts at A+ and is capped down by each problem found.
-
-## Install
-
-With pipx, straight from the repository:
+To have it as the command `tlsguard`:
 
 ```bash
 pipx install git+https://github.com/SiteQ8/TLSGuard.git
 ```
 
-Or with pip from a clone:
+## What it prints
 
-```bash
-git clone https://github.com/SiteQ8/TLSGuard.git
-cd TLSGuard
-pip install .
+This is its real output for three of the servers in the lab of the tests:
+
+```
+good.example:443   A+
+  Trust        trusted
+  Certificate  issued by Lab Authority, ends in 180 days (Jun 20 15:39:56 2027)
+               covers good.example  [matches host]
+  Protocols    SSL 3.0 untested   TLS 1.0 off   TLS 1.1 off   TLS 1.2 on   TLS 1.3 on
+  Cipher       TLSv1.3  TLS_AES_256_GCM_SHA384  [forward secrecy]
+  HSTS         max-age=31536000; includeSubDomains
+  Nothing found
+
+expired.example:443   F
+  Trust        not trusted  certificate has expired
+  Certificate  issued by Lab Authority, ended 5 days ago (Dec 17 15:39:56 2026)
+               covers expired.example  [matches host]
+  Protocols    SSL 3.0 untested   TLS 1.0 off   TLS 1.1 off   TLS 1.2 on   TLS 1.3 on
+  Cipher       TLSv1.3  TLS_AES_256_GCM_SHA384  [forward secrecy]
+  HSTS         max-age=31536000; includeSubDomains
+  Findings
+    CRITICAL Certificate expired
+             Renew it, and let the renewal run by itself from now on.
+
+old-versions.example:443   C
+  Trust        trusted
+  Certificate  issued by Lab Authority, ends in 180 days (Jun 20 15:39:57 2027)
+               covers old-versions.example  [matches host]
+  Protocols    SSL 3.0 untested   TLS 1.0 on   TLS 1.1 on   TLS 1.2 on   TLS 1.3 on
+  Cipher       TLSv1.3  TLS_AES_256_GCM_SHA384  [forward secrecy]
+  HSTS         max-age=31536000; includeSubDomains
+  Findings
+    HIGH     TLS 1.0 enabled
+             Disable TLS 1.0 and require TLS 1.2 or newer.
+    HIGH     TLS 1.1 enabled
+             Disable TLS 1.1 and require TLS 1.2 or newer.
 ```
 
-You can also run it without installing anything, since it uses only the standard library:
+`off` means that the server refused the version, and `untested` that nothing was learned:
+this machine cannot offer it, or the server gave no answer in time. SSL 3.0 is untested
+nearly everywhere, because the OpenSSL of today is built without it.
 
-```bash
-git clone https://github.com/SiteQ8/TLSGuard.git
-cd TLSGuard
-python -m tlsguard scan example.com
-```
+## The grade
 
-## Quick start
+It starts at A+ and each fault sets a ceiling. The lowest one is the grade.
 
-```bash
-# audit a single host
-tlsguard scan example.com
+| Grade | What brings it down to this |
+| --- | --- |
+| A+ | Nothing found |
+| A | No HSTS, or for less than 180 days, or no TLS 1.3 |
+| B | No forward secrecy, or the certificate ends within 30 days |
+| C | TLS 1.0 or 1.1 is on, a weak cipher, or the certificate ends within 7 days |
+| F | The certificate has ended, does not name the host, or comes from an authority that is not trusted. Or SSL 3.0 is on, or neither TLS 1.2 nor 1.3 is |
+| ERR | No connection, or no TLS session, so there is nothing to grade |
 
-# audit a host on a custom port
-tlsguard scan mail.example.com:8443
+## Options
 
-# audit several at once
-tlsguard scan example.com api.example.com www.example.com
+| Option | What it does |
+| --- | --- |
+| `--from-file PATH` | Reads the hosts from a file, one on each line |
+| `--format json` | Prints JSON |
+| `--min-expiry-days 45` | Lowers the grade to B when the certificate ends within so many days. 30 when not given |
+| `--fail-under B` | Ends with 1 if a host is graded below B, or could not be graded |
+| `--concurrency 16` | How many hosts at once. 8 when not given |
+| `--timeout 5` | Seconds to wait for each connection. 8 when not given |
+| `--no-protocols` | Does not ask for each version |
+| `--no-hsts` | Does not look for HSTS |
+| `--no-color` | Prints without colour |
 
-# audit a whole list from a file
-tlsguard scan --from-file hosts.txt
-```
+It ends with 0 when all is well, 1 when a host is below the grade you set, and 2 when it
+could not start.
 
-## Usage
+## In a pipeline
 
-Machine readable output for tooling and dashboards:
-
-```bash
-tlsguard scan example.com --format json
-```
-
-Warn earlier about certificates that are about to expire:
-
-```bash
-tlsguard scan example.com --min-expiry-days 45
-```
-
-Audit a large fleet quickly, several hosts at a time:
-
-```bash
-tlsguard scan --from-file hosts.txt --concurrency 16
-```
-
-Skip parts of the audit when you only need the essentials:
-
-```bash
-tlsguard scan example.com --no-protocols --no-hsts
-```
-
-Fail the command when any host drops below a grade you set, which is what makes it useful in a pipeline:
-
-```bash
-tlsguard scan --from-file hosts.txt --fail-under B
-```
-
-## Grades
-
-The grade reflects the worst problem found.
-
-* **A+** valid trusted certificate, only TLS 1.2 and TLS 1.3, forward secrecy, and long lived HSTS.
-* **A** the same, but HSTS is missing or short, or the certificate is close to expiry.
-* **B** the connection lacks forward secrecy, or a certificate expires within your warning window.
-* **C** an old protocol such as TLS 1.0 or TLS 1.1 is still enabled, or a weak cipher is in use.
-* **F** the certificate is expired, self signed, untrusted, or does not match the host, or SSL 3.0 is enabled, or no modern TLS is available.
-
-## Run it in CI
-
-Catch an expiring certificate or a weak setting before your users do. This job runs on a schedule and fails if any endpoint drops below a B, which turns certificate expiry into a build failure instead of an outage:
+Every morning, and the job fails before the certificate does:
 
 ```yaml
-name: tls check
+name: tls
 on:
   schedule:
-    - cron: "0 7 * * *"
+    - cron: "0 4 * * *"
   workflow_dispatch:
 jobs:
-  tlsguard:
+  grade:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -140,59 +130,78 @@ jobs:
       - run: tlsguard scan --from-file hosts.txt --fail-under B
 ```
 
-## How it works
+## The lab
 
-For each host, TLSGuard performs a normal TLS handshake, the same kind a browser does, and reads back what the server presents. It validates the certificate against the system trust store, decodes it to read the dates and names, negotiates a connection to learn the cipher, and opens one pinned connection per protocol version to see which are accepted.
-
-When your local TLS library cannot offer an old protocol, TLSGuard reports that version as untested rather than guessing. This keeps the result honest. To confirm whether a server still accepts a very old protocol, run TLSGuard from a system where that protocol is enabled.
-
-## Responsible use
-
-TLSGuard is a client. It connects and reads what a server offers, the same as any browser or monitoring probe, and it does not attack, exploit, or send unusual traffic. Even so, scan only the endpoints you own or are authorized to assess. Point it at your own services and use it to make them safer.
-
-## Exit codes
-
-* `0` success, or no host fell below the grade set with `--fail-under`.
-* `1` at least one host is below the grade set with `--fail-under`.
-* `2` a usage problem, such as no targets given.
-
-## Project layout
-
-```
-tlsguard/
-├── tlsguard/
-│   ├── cli.py         # command line interface
-│   ├── audit.py       # connect, gather, and assemble a result
-│   ├── protocols.py   # probe which TLS versions are accepted
-│   ├── certs.py       # decode certificates, match hostnames, expiry
-│   ├── grading.py     # findings and the letter grade
-│   ├── report.py      # text and json output
-│   └── models.py      # data models
-├── tests/             # unit tests
-├── examples/          # a sample targets file
-└── docs/              # the demo
+```bash
+python3 tests/lab.py
 ```
 
-## Roadmap
+It starts thirteen servers on your own machine. One is set right, and the others have a
+certificate that has ended or names another host, an old version left on, a cipher without
+forward secrecy, a port that does not speak TLS and so on. Then it runs TLSGuard on them.
+Nothing leaves the machine, so it is a safe place to learn what each fault looks like. It
+needs the `openssl` command.
 
-See [ROADMAP.md](ROADMAP.md) for what is planned, including a certificate transparency check, weak cipher enumeration, and a watch mode for continuous monitoring.
+The same servers are used by the tests:
 
-## Contributing
+```bash
+python3 -m unittest discover -s tests
+```
 
-Issues and pull requests are welcome. More checks, better remediation text, and more tests are all valuable. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+## What it does on the network
 
-## Demo data
+Nine short connections to each host, one after another, and eleven when it speaks only the
+old versions: ordinary handshakes, one for each version, and one `GET /` to read the HSTS
+header. It sends nothing else and tries no attack. The old versions are offered only to see
+whether they are taken.
 
-Demo data: the animation at the top of this README shows sample results that only show how the tool works. The hosts in it are reserved example names, not real endpoints.
+## Limits
 
-## License
+- It sees what one address answers. Behind a load balancer the next server may be set
+  another way
+- It names the cipher that was agreed on and does not list all that the server would take
+- It does not ask whether a certificate was revoked
+- Trust is judged with the authorities of the machine it runs on, so an internal authority
+  has to be installed there
 
-MIT. See [LICENSE](LICENSE). Free to use, change, and share.
+<!-- about -->
+## The author and the book
 
-<div align="center">
+<a href="https://cyberingulf.3li.info/"><img src="about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
 
-Built by [SiteQ8](https://github.com/SiteQ8). We build open source tools, agents, and technology.
+TLSGuard is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
 
-If TLSGuard catches an expiring certificate for you, a star is welcome.
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). When a version or a cipher is retired the grade changes in the tool, the lab gets a server that shows why, and the chapter on cryptography is updated from it. It adds:
+
+- A lab of thirteen servers on the student's own machine, one set right and the others with a fault to find (chapter 7, Cryptography and Trust Infrastructure)
+- Asking a server for each version of TLS in turn, and the difference between a version it refused and one that was not tested (chapter 8, Network and Cloud Security, Residency and Sovereignty)
+- A pipeline step that fails some days before the certificate does (chapter 9, Application Security and Open Banking)
+
+<br clear="both">
+
+<div dir="rtl">
+
+## عن الأداة والكتاب
+
+<a href="https://gulfcyber.3li.info/"><img src="about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+
+&rlm;TLSGuard أداة لمدير الخوادم تتصل بالخادم وتنظر كيف ضبط فيه TLS، ثم تعطيه تقديرا بالحروف أعلاه A وأدناه F، مع الأسباب وما ينبغي تغييره.
+
+أعدها [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+
+تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+
+حين يتقاعد إصدار أو خوارزمية يتغير التقدير في الأداة ويضاف إلى المختبر خادم يبين السبب، ثم يحدث فصل التشفير بناء عليه.
+
+- مختبر من 13 خادما على جهاز الطالب، واحد منها سليم وفي كل خادم من البقية عيب يبحث عنه (الفصل 5، التشفير)
+- سؤال الخادم عن كل إصدار من TLS وحده، والفرق بين إصدار رفضه الخادم وإصدار لم يختبر (الفصل 7، أمن الشبكات)
+- خطوة في خط التسليم المستمر تفشل قبل أن تنتهي الشهادة بأيام (الفصل 9، أمن التطبيقات والتطوير الآمن)
+
+<br clear="both">
 
 </div>
+<!-- /about -->
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).

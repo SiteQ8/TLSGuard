@@ -1,4 +1,4 @@
-"""Render audit results as text or json."""
+"""Prints the results, for people or as JSON."""
 from __future__ import annotations
 
 import json
@@ -14,11 +14,11 @@ _COLORS = {
 
 _GRADE_COLOR = {
     "A+": "green", "A": "green", "B": "teal", "C": "yellow",
-    "D": "yellow", "F": "bred", "ERR": "red", "?": "dim",
+    "F": "bred", "ERR": "red", "?": "dim",
 }
 
 _SEV_COLOR = {
-    "critical": "bred", "high": "red", "medium": "yellow", "low": "teal", "info": "dim",
+    "critical": "bred", "high": "red", "medium": "yellow", "low": "teal",
 }
 
 
@@ -38,14 +38,19 @@ def _protocol_cell(name: str, status: str, on: bool) -> str:
     return f"{name} {_c(color, on)}{word}{_c('reset', on)}"
 
 
+def _count(n: int, one: str) -> str:
+    return f"{n} {one}" if n == 1 else f"{n} {one}s"
+
+
 def _host_block(a: HostAudit, on: bool) -> List[str]:
     reset = _c("reset", on)
     gcolor = _GRADE_COLOR.get(a.grade, "dim")
     head = f"{_c('bold', on)}{a.host}:{a.port}{reset}   {_c(gcolor, on)}{_c('bold', on)}{a.grade}{reset}"
     lines = [head]
 
-    if not a.reachable:
-        lines.append(f"  {_c('red', on)}unreachable{reset}  {a.error}")
+    if not a.reachable or a.error:
+        words = "no TLS session" if a.reachable else "unreachable"
+        lines.append(f"  {_c('red', on)}{words}{reset}  {a.error}")
         return lines
 
     trust = f"{_c('green', on)}trusted{reset}" if a.trusted else f"{_c('red', on)}not trusted{reset}  {a.trust_reason}"
@@ -56,8 +61,9 @@ def _host_block(a: HostAudit, on: bool) -> List[str]:
         issuer = c.issuer_org or c.issuer_cn or "unknown issuer"
         exp = ""
         if c.days_to_expiry is not None:
-            when = c.not_after.replace(" GMT", "")
-            exp = f", expires in {c.days_to_expiry} day(s) ({when})"
+            when = " ".join(c.not_after.replace(" GMT", "").split())
+            days = _count(abs(c.days_to_expiry), "day")
+            exp = f", ended {days} ago ({when})" if c.days_to_expiry < 0 else f", ends in {days} ({when})"
         lines.append(f"  Certificate  issued by {issuer}{exp}")
         if c.sans:
             shown = ", ".join(c.sans[:4]) + (" ..." if len(c.sans) > 4 else "")
@@ -77,7 +83,7 @@ def _host_block(a: HostAudit, on: bool) -> List[str]:
     if a.hsts is not None:
         lines.append(f"  HSTS         {a.hsts}")
     elif a.trusted:
-        lines.append(f"  HSTS         {_c('dim', on)}not set{reset}")
+        lines.append(f"  HSTS         {_c('dim', on)}{'not set' if a.http else 'not checked'}{reset}")
 
     if a.findings:
         lines.append(f"  {_c('bold', on)}Findings{reset}")
@@ -86,7 +92,7 @@ def _host_block(a: HostAudit, on: bool) -> List[str]:
             lines.append(f"    {_c(sc, on)}{f.severity.upper():<8}{reset} {f.title}")
             lines.append(f"             {_c('dim', on)}{f.remediation}{reset}")
     else:
-        lines.append(f"  {_c('green', on)}No issues found.{reset}")
+        lines.append(f"  {_c('green', on)}Nothing found{reset}")
     return lines
 
 
@@ -100,9 +106,9 @@ def format_text(audits: List[HostAudit], use_color: bool = False) -> str:
     counts = {}
     for a in audits:
         counts[a.grade] = counts.get(a.grade, 0) + 1
-    order = ["A+", "A", "B", "C", "D", "F", "ERR"]
+    order = ["A+", "A", "B", "C", "F", "ERR"]
     parts = [f"{counts[g]} {g}" for g in order if counts.get(g)]
-    summary = f"{_c('bold', on)}{len(audits)} host(s){_c('reset', on)}: " + ", ".join(parts) if parts else ""
+    summary = f"{_c('bold', on)}{_count(len(audits), 'host')}{_c('reset', on)}: " + ", ".join(parts) if parts else ""
     return body + "\n\n" + summary if summary else body
 
 

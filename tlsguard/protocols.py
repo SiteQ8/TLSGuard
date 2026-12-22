@@ -1,10 +1,9 @@
-"""Probe which TLS protocol versions an endpoint accepts.
+"""Ask a server for each version of TLS in turn.
 
-For each version we open a connection that is pinned to exactly that version.
-A successful handshake means the server supports it. A rejected handshake means
-the server refused it, which is the safe outcome for old versions. When the
-local TLS library cannot offer a version at all, we report it as untested
-rather than pretending the server refused it.
+One connection for each version, pinned to that version alone. A handshake means
+that the server takes it, a refusal that it does not. When this machine cannot
+offer the version, or the server gives no answer in time, the result is
+"untested": nothing was learned, and nothing is claimed.
 """
 from __future__ import annotations
 
@@ -37,8 +36,22 @@ def _supported_versions():
     return out
 
 
+def allow_old(ctx: ssl.SSLContext) -> None:
+    """Let this context offer what current systems switch off.
+
+    OpenSSL 3 does not speak TLS 1.0 and 1.1 above security level 0, so without
+    this every server looks as if the question had never been asked. It is used
+    to ask the question only, and nothing private goes over such a connection.
+    """
+    try:
+        ctx.set_ciphers("DEFAULT:@SECLEVEL=0")
+    except ssl.SSLError:
+        pass  # LibreSSL has no security levels and needs none of this
+
+
 def probe_protocol(host: str, port: int, version, timeout: float) -> str:
     ctx = ssl._create_unverified_context()
+    allow_old(ctx)
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
@@ -51,17 +64,17 @@ def probe_protocol(host: str, port: int, version, timeout: float) -> str:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             with socket.create_connection((host, port), timeout=timeout) as sock:
-                with ctx.wrap_socket(sock, server_hostname=host) as ssock:
-                    return "supported" if ssock.version() else "supported"
+                with ctx.wrap_socket(sock, server_hostname=host):
+                    return "supported"
     except ssl.SSLError as exc:
         reason = getattr(exc, "reason", "") or ""
         if reason in _LOCAL_LIMITS:
             return "untested"
         return "refused"
     except (socket.timeout, TimeoutError):
-        return "refused"
+        return "untested"
     except OSError:
-        return "refused"
+        return "refused"  # many servers close the connection and say nothing
 
 
 def probe_all(host: str, port: int, timeout: float) -> List[ProtocolResult]:

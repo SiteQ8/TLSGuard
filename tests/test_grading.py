@@ -6,10 +6,6 @@ from tlsguard.grading import (
 from tlsguard.models import CertInfo, HostAudit, ProtocolResult
 
 
-def proto(**kw):
-    return [ProtocolResult(name, status) for name, status in kw.items()]
-
-
 def make(**overrides):
     a = HostAudit(host="example.com", port=443, reachable=True, trusted=True)
     a.negotiated_version = "TLSv1.3"
@@ -61,7 +57,7 @@ class TestGrading(unittest.TestCase):
     def test_no_forward_secrecy_caps_at_b(self):
         a = make(forward_secrecy=False, negotiated_cipher="AES256-SHA")
         evaluate(a)
-        self.assertIn(a.grade, ("B", "C"))  # weak cipher may push to C
+        self.assertEqual(a.grade, "B")
 
     def test_unreachable_is_err(self):
         a = HostAudit(host="nope.invalid", reachable=False)
@@ -84,6 +80,12 @@ class TestCipherHelpers(unittest.TestCase):
         self.assertEqual(hsts_max_age("max-age=31536000; includeSubDomains"), 31536000)
         self.assertIsNone(hsts_max_age(None))
         self.assertIsNone(hsts_max_age("includeSubDomains"))
+        self.assertEqual(hsts_max_age('max-age="31536000"'), 31536000)
+
+    def test_hsts_that_cannot_be_read(self):
+        a = make(hsts="includeSubDomains")
+        evaluate(a)
+        self.assertEqual((a.grade, a.findings[0].title), ("A", "HSTS cannot be read"))
 
 
 if __name__ == "__main__":

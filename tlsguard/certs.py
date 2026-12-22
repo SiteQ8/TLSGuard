@@ -1,13 +1,14 @@
-"""Certificate helpers built on the standard library only.
+"""Reads certificates with the standard library alone.
 
-The ssl module can parse a certificate into a dict, but only after it has been
-validated. To inspect certificates that fail validation (expired, self signed,
-wrong host) we decode the DER form ourselves using the same internal decoder
-the ssl module uses, with a safe fallback when it is not available.
+The ssl module hands out the contents of a certificate only after it has passed
+validation. The ones that matter here are those that did not, so they are decoded
+with the decoder the module keeps for its own tests. Where that is missing, the
+details stay empty and the rest of the audit goes on.
 """
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import os
 import ssl
 import tempfile
@@ -80,8 +81,20 @@ def _label_match(pattern: str, host: str) -> bool:
     return False
 
 
+def _addresses(cert: dict) -> List[str]:
+    return [v for typ, v in cert.get("subjectAltName", ()) if typ == "IP Address"]
+
+
+def _same_address(a: str, b: str) -> bool:
+    try:
+        return ipaddress.ip_address(a.strip()) == ipaddress.ip_address(b.strip())
+    except ValueError:
+        return False
+
+
 def hostname_matches(cert: dict, host: str) -> bool:
-    return any(_label_match(name, host) for name in dns_names(cert))
+    return any(_label_match(name, host) for name in dns_names(cert)) or any(
+        _same_address(address, host) for address in _addresses(cert))
 
 
 def is_self_signed(cert: dict) -> bool:
@@ -107,7 +120,7 @@ def build_cert_info(cert: dict, der: bytes, host: str) -> CertInfo:
     info.subject_cn = _rdn_value(cert.get("subject"), "commonName")
     info.issuer_cn = _rdn_value(cert.get("issuer"), "commonName")
     info.issuer_org = _rdn_value(cert.get("issuer"), "organizationName")
-    info.sans = dns_names(cert)
+    info.sans = dns_names(cert) + _addresses(cert)
     info.not_before = cert.get("notBefore", "")
     info.not_after = cert.get("notAfter", "")
     info.days_to_expiry = days_until(info.not_after)
