@@ -4,6 +4,8 @@
 
 - A list given with `--from-file` that cannot be read ends the run with 2. The other hosts
   used to be checked without it, and a pipeline passed
+- The report keeps to the width of the terminal. The line of the versions is longer than
+  80 columns, and the terminal used to break it in the middle of a word
 
 ## 0.2.0, December 2026
 

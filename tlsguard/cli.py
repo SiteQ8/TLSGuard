@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import shutil
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from typing import List
@@ -88,8 +89,10 @@ def _run_scan(args) -> int:
     if args.format == "json":
         print(report.format_json(audits, __version__))
     else:
-        use_color = (not args.no_color) and sys.stdout.isatty()
-        print(report.format_text(audits, use_color=use_color))
+        # a terminal gets colours and lines that fit it, a file gets neither
+        screen = sys.stdout.isatty()
+        width = shutil.get_terminal_size().columns if screen else None
+        print(report.format_text(audits, use_color=screen and not args.no_color, width=width))
 
     if args.fail_under:
         limit = _RANK.index(args.fail_under)
