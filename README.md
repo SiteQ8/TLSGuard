@@ -1,20 +1,19 @@
-<!-- logo -->
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="about/logo-dark.svg">
-    <img src="about/logo.svg" height="84" alt="TLSGuard">
-  </picture>
-</p>
-<!-- /logo -->
+# <img src="about/mark.svg" width="36" height="36" alt="" align="center"> TLSGuard
 
-# TLSGuard
+<!-- film -->
+![Ten seconds of TLSGuard: a server is graded C, then A+ after three of its settings are changed](about/flow.gif)
 
-TLSGuard connects to a server, looks at how its TLS is set, and grades it from A+ to F
-with the reasons and what to change. It reads the certificate, asks for each version of
-TLS in turn, and looks at the cipher, forward secrecy and HSTS. It takes one server or a
-list, and can stop a pipeline when a grade is too low.
+A grade for your server’s TLS, and what would raise it.
 
-It is one Python package that needs nothing but Python 3.9 or newer.
+**[How it works](https://github.3li.info/tlsguard/)** | [بالعربية](#بالعربية)
+<!-- /film -->
+
+It reads the certificate, asks for each version of TLS in turn, and looks at the cipher,
+forward secrecy and HSTS. It takes one server or a list, and can stop a pipeline when a
+grade is too low. It is one Python package that needs nothing but Python 3.9 or newer.
+
+To see which of many certificates ends first, use
+[TLS Cert Expiry Radar](https://siteq8.github.io/tls-cert-expiry-radar/) instead.
 
 **Use it only on servers you own or have written permission to test.**
 
@@ -37,7 +36,8 @@ pipx install git+https://github.com/SiteQ8/TLSGuard.git
 
 ## What it prints
 
-This is its real output for three of the servers in the lab of the tests:
+This is its real output for three of the servers in the lab of the tests, as a file gets
+it. In a terminal the lines are broken to fit its width.
 
 ```
 good.example:443   A+
@@ -160,44 +160,38 @@ offered only to see whether they are taken.
 ## Limits
 
 - It sees what one address answers. Behind a load balancer the next server may be set
-  another way
-- It names the cipher that was agreed on and does not list all that the server would take
-- It does not ask whether a certificate was revoked
+  another way.
+- It names the cipher that was agreed on and does not list all that the server would take.
+- It does not ask whether a certificate was revoked.
 - Trust is judged with the authorities of the machine it runs on, so an internal authority
-  has to be installed there
+  has to be installed there.
 
 <!-- about -->
-## The author and the book
+## In my textbook
 
-<a href="https://cyberingulf.3li.info/"><img src="about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
+<a href="https://cyberingulf.3li.info/"><img src="about/books-en.webp" width="280" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
 
-TLSGuard is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
+Chapter 7 of my textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/), asks four things of TLS: current versions only, modern ciphers, certificates from trusted authorities with the right names, and HSTS. TLSGuard asks a running server the same four.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). When a version or a cipher is withdrawn, the grade changes in the tool, the lab gets a server that shows why, and the chapter on cryptography is revised to match. It adds:
-
-- A lab of thirteen servers on the student’s own machine, eleven of them with a fault to find (chapter 7, Cryptography and Trust Infrastructure)
-- Asking a server for each version of TLS in turn, and the difference between a version it refused and one that was not tested (chapter 8, Network and Cloud Security, Residency and Sovereignty)
-- A pipeline step that fails some days before the certificate does (chapter 9, Application Security and Open Banking)
+TLSGuard is the work of [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait. [My other tools](https://github.3li.info/)
 
 <br clear="both">
 
 <div dir="rtl">
 
-## عن الأداة والكتاب
+## بالعربية
 
-<a href="https://gulfcyber.3li.info/"><img src="about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+<!-- film-ar -->
+درجة لإعداد TLS في خادمك وما الذي يرفعها.
 
-&rlm;TLSGuard أداة لمدير الخوادم تتصل بالخادم وتنظر كيف ضبط فيه TLS، ثم تعطيه تقديرا بالحروف أعلاه A+ وأدناه F، مع الأسباب وما ينبغي تغييره.
+**[شرحها](https://github.3li.info/tlsguard/ar/)**
+<!-- /film-ar -->
 
-الأداة من إعداد [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+<a href="https://gulfcyber.3li.info/"><img src="about/books-ar.webp" width="280" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
 
-تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+يطلب فصل التشفير في كتابي [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/) تعطيل الإصدارات القديمة من TLS وضبط HSTS وترك الشهادات ذاتية التوقيع في الأنظمة العاملة، وهذه من الأشياء التي تنزل بها الدرجة هنا، ومختبر الأداة يريك كل واحد منها على خادم يعمل.
 
-إذا أوقف العمل بإصدار أو خوارزمية تغير التقدير في الأداة وأضيف إلى المختبر خادم يبين السبب، وعلى ذلك يعدل فصل التشفير.
-
-- مختبر من 13 خادما على جهاز الطالب، وفي 11 منها عيب يبحث عنه (الفصل 5، التشفير)
-- سؤال الخادم عن كل إصدار من TLS وحده، والفرق بين إصدار رفضه الخادم وإصدار لم يختبر (الفصل 7، أمن الشبكات)
-- خطوة في خط التسليم المستمر تفشل قبل أن تنتهي الشهادة بأيام (الفصل 9، أمن التطبيقات والتطوير الآمن)
+&rlm;TLSGuard من عمل [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات في الكويت، و[هذه بقية أدواتي](https://github.3li.info/ar/).
 
 <br clear="both">
 
